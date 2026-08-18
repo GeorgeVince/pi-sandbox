@@ -76,10 +76,11 @@ export async function showPermissionPrompt(
   if (!ctx.hasUI) return { action: "abort", value: originalValue };
 
   pi.events.emit("request-attention", { message: "Sandbox permission required" });
+  pi.events.emit("herdr:blocked", { active: true, label: title });
 
   const timeoutMs = permissionPromptTimeoutMs(timeoutSeconds);
   const options = permissionOptions(ctx.cwd);
-  const result = await ctx.ui.custom<PermissionPromptResult>((tui, theme, _kb, done) => {
+  const prompt = ctx.ui.custom<PermissionPromptResult>((tui, theme, _kb, done) => {
     const input = new Input();
     let selectedIndex = 0;
     let pendingAction: PermissionChoice | null = null;
@@ -289,6 +290,9 @@ export async function showPermissionPrompt(
       },
     };
   });
+  const result = await prompt.finally(() =>
+    pi.events.emit("herdr:blocked", { active: false, label: title }),
+  );
 
   return result ?? { action: "abort", value: originalValue };
 }

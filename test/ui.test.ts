@@ -55,8 +55,9 @@ test(
     ) => TestComponent;
 
     let renderedLines: string[] = [];
+    const events: Array<[string, unknown]> = [];
     const pi = {
-      events: { emit: () => undefined },
+      events: { emit: (name: string, data: unknown) => events.push([name, data]) },
     } as unknown as ExtensionAPI;
     const ctx = {
       cwd: "/workspace",
@@ -91,5 +92,10 @@ test(
 
     assert.ok(renderedLines.includes("⏳ Auto-abort in 1s (permission stays blocked)"));
     assert.deepEqual(result, { action: "abort", value: "example.test" });
+    assert.deepEqual(events, [
+      ["request-attention", { message: "Sandbox permission required" }],
+      ["herdr:blocked", { active: true, label: "Blocked" }],
+      ["herdr:blocked", { active: false, label: "Blocked" }],
+    ]);
   },
 );
